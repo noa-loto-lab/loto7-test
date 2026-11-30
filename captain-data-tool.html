@@ -57,18 +57,36 @@
   .steps { margin: 6px 0 0; padding-left: 1.4em; font-size: 14px; }
   .steps li { margin: 6px 0; }
   .link { display: inline-block; margin: 8px 0 0; font-size: 14px; }
+  /* 作成対象ゲームの選択と表示(3ゲーム対応) */
+  .game-label { display: block; font-weight: 700; margin: 0 0 6px; }
+  select#game-select { width: 100%; font: inherit; font-size: 16px; min-height: 44px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  .target-top { position: sticky; top: 0; z-index: 5; background: var(--accent); color: #fff; border-radius: 8px; padding: 8px 12px; margin: 0 0 12px; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+  .target-top.none { background: var(--sub); }
+  .target { border-left: 4px solid var(--accent); padding: 4px 0 4px 8px; margin: 0 0 8px; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <main>
   <h1>内蔵データ作成ツール(船長用)</h1>
-  <p class="note">CSVを読み取って検証し、現在の内蔵データと比べて、新しい default-data.json を作るページです。何も保存せず、GitHubにも書き込みません。通信は、同じ場所にある default-data.json を読み取る1回だけです(外部への送信はありません)。予想ツール本体のページとは、コードもデータも共有しません。</p>
+  <div class="target-top none" id="target-top" role="status" aria-live="polite">現在の作成対象: 未選択</div>
+  <p class="note">CSVを読み取って検証し、現在の内蔵データと比べて、選んだゲームの新しい内蔵データJSONを作るページです(ロト7: default-data.json / ロト6: default-data-loto6.json / ミニロト: default-data-miniloto.json)。何も保存せず、GitHubにも書き込みません。通信は、同じ場所にある、選んだゲームの内蔵データJSONを読み取るだけです(外部への送信はありません)。予想ツール本体のページとは、コードもデータも共有しません。</p>
+
+  <section id="sec-game">
+    <label class="game-label" for="game-select">作成対象ゲーム</label>
+    <select id="game-select">
+      <option value="" disabled selected>ゲームを選択してください</option>
+      <option value="loto7">ロト7</option>
+      <option value="loto6">ロト6</option>
+      <option value="miniloto">ミニロト</option>
+    </select>
+    <p class="muted" style="margin:6px 0 0">別のゲームに切り替えると、読み込んだCSV・検証結果・比較結果・作成したJSONは、すべて消えます。</p>
+  </section>
 
   <section id="sec-file">
     <h2>① CSVを選ぶ</h2>
-    <input type="file" id="csv-input" aria-label="抽選結果のCSVファイルを選ぶ">
-    <p class="muted" style="margin:6px 0 0">対象: ロト7の11列のCSV(開催回,開催日,第1〜第7数字,ボーナス数字1,2)。文字コードは UTF-8(BOM付き)/UTF-8/CP932 を自動判定します。</p>
+    <input type="file" id="csv-input" aria-label="抽選結果のCSVファイルを選ぶ" disabled>
+    <p class="muted" style="margin:6px 0 0" id="csv-desc">先に「作成対象ゲーム」を選んでください。ゲームを選ぶまで、CSVは読み込めません。</p>
     <dl id="fileinfo" hidden>
       <dt>ファイル名</dt><dd id="fi-name"></dd>
       <dt>サイズ</dt><dd id="fi-size"></dd>
@@ -79,7 +97,8 @@
 
   <section id="sec-result">
     <h2>② 検証結果</h2>
-    <div id="result" class="muted">CSVを選ぶと、ここに検証結果が表示されます。</div>
+    <div class="target" id="target-result" hidden></div>
+    <div id="result" class="muted">作成対象ゲームを選んでから、CSVを選んでください。</div>
   </section>
 
   <section id="sec-latest" hidden>
@@ -107,25 +126,21 @@
 
   <section id="sec-json" hidden>
     <h2>⑥ JSONの作成とダウンロード</h2>
+    <div class="target" id="target-make"></div>
     <div id="make-hint" class="muted"></div>
     <button type="button" class="btn" id="btn-make" disabled>JSONを作成して検査する</button>
     <div id="json-info" class="muted" style="margin-top:8px"></div>
     <div id="dl-area" hidden>
-      <button type="button" class="btn" id="btn-dl">default-data.json をダウンロード</button>
-      <div class="muted" style="margin-top:6px">ダウンロードが始まらないときは、こちらのリンクを押してください: <a id="dl-link" download="default-data.json" href="#">default-data.json</a></div>
+      <div class="target" id="target-dl"></div>
+      <button type="button" class="btn" id="btn-dl">JSONをダウンロード</button>
+      <div class="muted" style="margin-top:6px">ダウンロードが始まらないときは、こちらのリンクを押してください: <a id="dl-link" href="#"></a></div>
     </div>
   </section>
 
   <section id="sec-steps" hidden>
     <h2>⑦ GitHubへの反映手順(手作業)</h2>
     <p class="muted" style="margin:0">このページはGitHubに書き込みません。次の手順を、船長の手で行ってください。</p>
-    <ol class="steps">
-      <li>ダウンロードした <b>default-data.json</b> を確認する(ファイル名が default-data.json で、端末に保存されているか)。</li>
-      <li>GitHubで <b>noa-loto-lab/loto7-test</b> を開く。<br><a class="link" href="https://github.com/noa-loto-lab/loto7-test" target="_blank" rel="noopener noreferrer">https://github.com/noa-loto-lab/loto7-test</a></li>
-      <li>既存の <b>default-data.json</b> を、ダウンロードしたファイルで置き換える(同じ名前のファイルを上書きアップロードする)。</li>
-      <li>変更内容を確認して、コミットする。</li>
-      <li>GitHub Pagesに公開されたら、予想ツールの設定から「内蔵データを読み込む」を実行し、最新回・開催日・本数字・ボーナス数字を確認する。<br><a class="link" href="https://noa-loto-lab.github.io/loto7-test/" target="_blank" rel="noopener noreferrer">https://noa-loto-lab.github.io/loto7-test/</a></li>
-    </ol>
+    <ol class="steps" id="steps-list"></ol>
   </section>
 </main>
 
@@ -136,18 +151,33 @@
   // ======================================================================
   // 船長専用・内蔵データ作成ツール(段階2)
   //  - このページは単独で動作する(index.html・app.js・style.css は読み込まない)
-  //  - IndexedDB・localStorage・Cookie は使わない。通信は、同じ場所の default-data.json の読み取り(GET)だけ
+  //  - IndexedDB・localStorage・Cookie は使わない。通信は、同じ場所にある「選んだゲームの内蔵データJSON」の読み取り(GET)だけ
   //  - CSV検証の規則は、予想ツール(app.js の decodeCsv / parseCsv / parseDate / validateCsv)と同じ
+  //  - 3ゲーム対応: 作成対象ゲームは画面のドロップダウンで選ぶ(起動直後は未選択。自動でロト7などに切り替えない)
   // ======================================================================
 
-  // くじ種別ごとの定義。今回有効なのはロト7のみ(ロト6・ミニロトは、この一覧に定義を足せば対応できる形。今回は対象外)
+  // くじ種別ごとの定義。jsonFile = 出力・比較に使う内蔵データJSONのファイル名(3つとも同じ場所に置く)
+  // allowNew = 既存JSONが見つからない(HTTP 404)ときに「新規作成の確認」を経て新規作成へ進めるか(ロト7は不可=停止)
   var LOTTERY_DEFS = {
     loto7: {
-      id: 'loto7', label: 'ロト7', max: 37, mainCount: 7, bonusCount: 2,
+      id: 'loto7', label: 'ロト7', max: 37, mainCount: 7, bonusCount: 2, jsonFile: 'default-data.json', allowNew: false,
       csvHeader: ['開催回', '開催日', '第1数字', '第2数字', '第3数字', '第4数字', '第5数字', '第6数字', '第7数字', 'ボーナス数字1', 'ボーナス数字2']
+    },
+    loto6: {
+      id: 'loto6', label: 'ロト6', max: 43, mainCount: 6, bonusCount: 1, jsonFile: 'default-data-loto6.json', allowNew: true,
+      csvHeader: ['開催回', '開催日', '第1数字', '第2数字', '第3数字', '第4数字', '第5数字', '第6数字', 'ボーナス数字']
+    },
+    miniloto: {
+      id: 'miniloto', label: 'ミニロト', max: 31, mainCount: 5, bonusCount: 1, jsonFile: 'default-data-miniloto.json', allowNew: true,
+      csvHeader: ['開催回', '開催日', '第1数字', '第2数字', '第3数字', '第4数字', '第5数字', 'ボーナス数字']
     }
   };
-  var DEF = LOTTERY_DEFS.loto7;
+  var DEF = null;   // 選択中のゲームの定義。未選択のあいだは null(推測で既定のゲームにしない)
+  function needDef(def) {
+    def = def || DEF;
+    if (!def) throw new Error('作成対象ゲームが選ばれていません。');
+    return def;
+  }
   var MAX_CSV_BYTES = 5 * 1024 * 1024;   // 予想ツールと同じ上限
 
   // ---- 文字コード判定 ----
@@ -224,7 +254,7 @@
   // 戻り値 { errors: [...], list: [...], dataRows }。errors が空のときだけ list を使う。
   // list の各要素 { round, date('YYYY-MM-DD'), main:[CSVの並び順], bonus:[CSVの並び順] }(数字は補完・並べ替えをしない)
   function validateCsv(text, def) {
-    def = def || DEF;
+    def = needDef(def);
     var errors = [], list = [];
     function err(msg) { errors.push(msg); }
     var parsed = parseCsv(text), HEAD = def.csvHeader, MAX = def.max;
@@ -275,7 +305,7 @@
   // ---- 内蔵データJSONの生成(現在の default-data.json と同じ構造・同じ書式: 1回1行) ----
   // list は validateCsv の結果(errors が空)。sourceName は読み込んだCSVのファイル名。戻り値は JSON のテキスト
   function buildJson(list, sourceName, def) {
-    def = def || DEF;
+    def = needDef(def);
     var sorted = list.slice().sort(function (a, b) { return a.round - b.round; });
     if (!sorted.length) throw new Error('抽選履歴が空のため、JSONを作成できません。');
     var latest = sorted[sorted.length - 1];
@@ -302,13 +332,17 @@
   // json はパース済みのオブジェクト。戻り値 { errors, list }。list の各要素 { round, date('YYYY-MM-DD'), main, bonus }(JSONの並びのまま)
   function isInt(v) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v; }
   function validateBuiltinJson(json, def) {
-    def = def || DEF;
+    def = needDef(def);
     var errors = [], list = [];
     function err(m) { errors.push(m); }
     function bail(m) { return { errors: [m], list: [] }; }
     if (!json || typeof json !== 'object' || Array.isArray(json)) return bail('内蔵データの形式が正しくありません。');
     if (json.schemaVersion !== 1) return bail('内蔵データの形式バージョン(schemaVersion)が想定と違います。');
     if (!json.lotteries || typeof json.lotteries !== 'object') return bail('内蔵データに lotteries がありません。');
+    // ゲームIDの照合: lotteries のキーは1個だけで、選択中のゲームIDと一致すること(キーなし・複数・不一致は停止)
+    var keys = Object.keys(json.lotteries);
+    if (keys.length !== 1) return bail('内蔵データの lotteries のキーが1個ではありません(' + keys.length + '個' + (keys.length ? ': ' + keys.slice(0, 5).join(', ') : '') + ')。' + def.label + '(' + def.id + ')だけが入っている必要があります。');
+    if (keys[0] !== def.id) return bail('内蔵データのゲームID(' + keys[0] + ')が、作成対象ゲーム' + def.label + '(' + def.id + ')と一致しません。');
     var e = json.lotteries[def.id];
     if (!e || typeof e !== 'object') return bail('内蔵データに' + def.label + '(' + def.id + ')のデータがありません。');
     if (typeof e.source !== 'string' || !e.source) return bail('内蔵データの元ファイル名(source)がありません。');
@@ -406,12 +440,13 @@
 
   // 作成したJSONの自己検査: JSONとして読める → 予想ツールと同じ条件を満たす → CSVの内容と完全に一致する
   // 戻り値 { ok, errors }
-  function selfCheck(jsonText, csvList, sourceName) {
+  function selfCheck(jsonText, csvList, sourceName, def) {
+    def = needDef(def);
     var errors = [], obj, v, i, a, b;
     try { obj = JSON.parse(jsonText); } catch (e) { return { ok: false, errors: ['JSONとして読み取れません。'] }; }
-    v = validateBuiltinJson(obj, DEF);
+    v = validateBuiltinJson(obj, def);   // lotteries のキーが作成対象ゲームのIDひとつだけであることも、ここで確かめる
     if (v.errors.length) return { ok: false, errors: v.errors.slice(0, 5) };
-    var e = obj.lotteries[DEF.id], sorted = csvList.slice().sort(function (x, y) { return x.round - y.round; });
+    var e = obj.lotteries[def.id], sorted = csvList.slice().sort(function (x, y) { return x.round - y.round; });
     if (e.source !== sourceName) errors.push('元ファイル名(source)がCSVのファイル名と一致しません。');
     if (e.draws.length !== sorted.length) errors.push('件数がCSVと一致しません。');
     else for (i = 0; i < sorted.length; i++) {
@@ -426,9 +461,13 @@
   var MAX_ERR_SHOWN = 20;
   var SHOW_FIRST = 30;                  // 変更一覧は、最初に30件だけ表示する(残りは展開)
   var FETCH_TIMEOUT_MS = 15000;
-  var CURRENT_URL = 'default-data.json';   // 同じ場所にある現在の内蔵データ(読み取りだけ。ここ以外の通信はしない)
-  // cmp: { status: 'idle'|'loading'|'ok'|'fail', reason, cur(list), diff }
-  var state = { fileName: '', encoding: '', result: null, json: '', cmp: { status: 'idle' }, gaps: [], inv: [], objUrl: '', token: 0 };
+  // 比較に使う現在の内蔵データは、選んだゲームの jsonFile(同じ場所にあるファイル。読み取りだけ。ここ以外の通信はしない)
+  // cmp: { status: 'idle'|'loading'|'ok'|'new'|'fail', kind, reason, cur(list), diff }
+  //   ok   = 既存JSONを読み込み、検証に合格した(比較あり)
+  //   new  = 既存JSONが見つからない(HTTP 404)、かつ新規作成を認めるゲーム(ロト6・ミニロト)。「新規作成の確認」が必要
+  //   fail = それ以外の読み込み失敗(通信エラー・時間切れ・JSON破損・形式不正・ゲームID不一致、ロト7の404)。JSONは作成できない(停止)
+  // def = CSVを読み込んだときの作成対象ゲーム(切り替えると reset で消える)
+  var state = { fileName: '', encoding: '', result: null, json: '', cmp: { status: 'idle' }, gaps: [], inv: [], objUrl: '', token: 0, def: null };
 
   function fmtSize(n) { return n < 1024 ? n + ' B' : (n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(2) + ' MB'); }
   function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
@@ -449,8 +488,8 @@
   }
 
   function reset() {
-    state.token++;
-    state.fileName = ''; state.encoding = ''; state.result = null; state.cmp = { status: 'idle' }; state.gaps = []; state.inv = [];
+    state.token++;   // 番号を進めて、これより前に始めた非同期処理(CSVの読み取り・既存JSONの読み込み)の結果を画面に反映しない
+    state.fileName = ''; state.encoding = ''; state.result = null; state.cmp = { status: 'idle' }; state.gaps = []; state.inv = []; state.def = null;
     invalidateJson();
     $('fileinfo').hidden = true; $('sec-latest').hidden = true; $('sec-compare').hidden = true; $('sec-warn').hidden = true; $('sec-json').hidden = true;
     clear($('cmp-body')); clear($('warn-body')); $('btn-make').disabled = true;
@@ -474,24 +513,28 @@
     box.appendChild(p);
   }
 
-  // 現在の内蔵データ(default-data.json)を読み取って検査する。cb({ ok, list, reason })
-  function fetchCurrent(cb) {
+  // 選んだゲームの現在の内蔵データ(def.jsonFile)を読み取って検査する。cb({ ok, list } または { ok:false, kind, reason })
+  // kind: 'timeout'(時間切れ)/'network'(通信エラー)/'notfound'(HTTP 404)/'http'(404以外のHTTPエラー)/'broken'(JSON破損)/'invalid'(形式不正・ゲームID不一致)
+  function fetchCurrent(def, cb) {
+    var file = def.jsonFile;
     var finished = false, ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null, timer;
     function finish(r) { if (finished) return; finished = true; clearTimeout(timer); cb(r); }
-    timer = setTimeout(function () { if (ctl) { try { ctl.abort(); } catch (e) { /* 無視 */ } } finish({ ok: false, reason: '読み込みに時間がかかりすぎました(' + (FETCH_TIMEOUT_MS / 1000) + '秒)。' }); }, FETCH_TIMEOUT_MS);
-    if (typeof fetch !== 'function') { finish({ ok: false, reason: 'このブラウザは読み込み(fetch)に対応していません。' }); return; }
+    timer = setTimeout(function () { if (ctl) { try { ctl.abort(); } catch (e) { /* 無視 */ } } finish({ ok: false, kind: 'timeout', reason: '現在の内蔵データ(' + file + ')の読み込みに時間がかかりすぎました(' + (FETCH_TIMEOUT_MS / 1000) + '秒)。' }); }, FETCH_TIMEOUT_MS);
+    if (typeof fetch !== 'function') { finish({ ok: false, kind: 'network', reason: 'このブラウザは読み込み(fetch)に対応していません。' }); return; }
     var opt = { cache: 'no-store' }; if (ctl) opt.signal = ctl.signal;
-    fetch(CURRENT_URL, opt).then(function (res) {
-      if (!res.ok) throw new Error('読み込みに失敗しました(HTTP ' + res.status + ')。');
+    fetch(file, opt).then(function (res) {
+      if (res.status === 404) { finish({ ok: false, kind: 'notfound', reason: '現在の内蔵データ(' + file + ')が見つかりませんでした(HTTP 404)。' }); return null; }
+      if (!res.ok) { finish({ ok: false, kind: 'http', reason: '現在の内蔵データ(' + file + ')の読み込みに失敗しました(HTTP ' + res.status + ')。' }); return null; }
       return res.text();
     }).then(function (txt) {
+      if (txt === null || finished) return;
       var obj;
-      try { obj = JSON.parse(txt); } catch (e) { finish({ ok: false, reason: '現在の内蔵データがJSONとして読み取れません。' }); return; }
-      var v = validateBuiltinJson(obj, DEF);
-      if (v.errors.length) { finish({ ok: false, reason: '現在の内蔵データの形式が正しくありません: ' + v.errors[0] }); return; }
+      try { obj = JSON.parse(txt); } catch (e) { finish({ ok: false, kind: 'broken', reason: '現在の内蔵データ(' + file + ')がJSONとして読み取れません(ファイルが壊れている可能性があります)。' }); return; }
+      var v = validateBuiltinJson(obj, def);
+      if (v.errors.length) { finish({ ok: false, kind: 'invalid', reason: '現在の内蔵データ(' + file + ')の形式またはゲームIDが正しくありません: ' + v.errors[0] }); return; }
       finish({ ok: true, list: v.list });
-    }).catch(function (e) {
-      finish({ ok: false, reason: (e && e.message && /HTTP/.test(e.message)) ? e.message : '現在の内蔵データ(default-data.json)を読み込めませんでした(通信エラー、またはファイルがありません)。' });
+    }).catch(function () {
+      finish({ ok: false, kind: 'network', reason: '現在の内蔵データ(' + file + ')を読み込めませんでした(通信エラー)。' });
     });
   }
 
@@ -518,14 +561,27 @@
     var box = $('cmp-body'), cmp = state.cmp, list = state.result.list;
     clear(box); box.className = '';
     $('sec-compare').hidden = false;
-    if (cmp.status === 'loading') { box.className = 'muted'; box.textContent = '現在の内蔵データを読み込んで、比べています…'; return; }
-    if (cmp.status === 'fail') {
-      box.appendChild(badge('ng', '比較できません'));
-      box.appendChild(el('p', '', cmp.reason));
-      box.appendChild(el('p', 'muted', '現在の内蔵データと比べられないため、過去の回が変わっていないかは確認できていません(「変更なし」という意味ではありません)。CSV自体は検証に通っています。'));
+    if (cmp.status === 'loading') { box.className = 'muted'; box.textContent = '現在の内蔵データ(' + state.def.jsonFile + ')を読み込んで、比べています…'; return; }
+    function retryBtn() {
       var rt = el('button', 'btn sub small', 'もう一度比較する'); rt.type = 'button'; rt.id = 'btn-retry';
       rt.addEventListener('click', function () { startCompare(); });
       box.appendChild(rt);
+    }
+    if (cmp.status === 'new') {
+      box.appendChild(badge('ng', '既存のJSONが見つかりません(新規作成)'));
+      box.appendChild(el('p', '', cmp.reason));
+      box.appendChild(el('p', 'muted', state.def.label + 'の内蔵データJSONは、まだ公開されていないため、比べる相手がありません。続けると、このCSVから ' + state.def.jsonFile + ' を新しく作成します(⑤の「新規作成の確認」が必要です)。'));
+      box.appendChild(el('p', 'muted', 'GitHubにアップロードした直後の場合は、公開に数分かかることがあります。少し待ってから「もう一度比較する」を押してください。'));
+      retryBtn();
+      return;
+    }
+    if (cmp.status === 'fail') {
+      box.appendChild(badge('ng', '停止しました(JSONは作成できません)'));
+      box.appendChild(el('p', '', cmp.reason));
+      if (cmp.kind === 'notfound') box.appendChild(el('p', 'muted', state.def.label + 'では、既存のJSON(' + state.def.jsonFile + ')が見つからない場合は新規作成せずに停止します。'));
+      box.appendChild(el('p', 'muted', '現在の内蔵データを正常に読み込めないため、過去の回が変わっていないかを確認できません。安全のため、JSONの作成を停止しています。通信の問題であれば、少し待ってから「もう一度比較する」を押してください。'));
+      box.appendChild(el('p', 'muted', 'GitHub上のファイルが壊れている場合は、GitHubの変更履歴から正常だった版を確認してください(復旧の操作は、船長の確認・承認を得てから行います)。'));
+      retryBtn();
       return;
     }
     var d = cmp.diff, cur = cmp.cur, changed = d.mainChanged.length + d.bonusChanged.length + d.dateChanged.length + d.removed.length;
@@ -565,8 +621,9 @@
       if (d.mainChanged.length + d.bonusChanged.length + d.dateChanged.length + d.removed.length > 0) {
         out.push({ id: 'cf2', mark: '確認②', text: '変更一覧は分類別の件数と先頭30件を確認しました。必要に応じて残りも展開し、変更内容全体(本数字変更' + d.mainChanged.length + '件・ボーナス数字変更' + d.bonusChanged.length + '件・開催日変更' + d.dateChanged.length + '件・削除' + d.removed.length + '件)を確認しました。' });
       }
-    } else if (cmp.status === 'fail') {
-      out.push({ id: 'cf3', mark: '確認③', text: '現在の内蔵データと比較できないことを確認しました。過去の回が変わっていないかを確認できないまま、このCSVで内蔵データを作成します。' });
+    } else if (cmp.status === 'new') {
+      // 従来の「確認③(比較できなくても続ける)」は廃止。404で新規作成を認めるゲーム(ロト6・ミニロト)だけ、この確認で進める
+      out.push({ id: 'cfnew', mark: '新規作成の確認', text: '公開中の ' + state.def.jsonFile + ' が見つからなかった(HTTP 404)ことを確認しました。' + state.def.label + 'の内蔵データJSON(' + state.def.jsonFile + ')を、このCSVから新しく作成します。' });
     }
     return out;
   }
@@ -596,14 +653,20 @@
       wc.appendChild(el('div', '', '④の一覧(本数字' + cmp.diff.mainChanged.length + '件・ボーナス' + cmp.diff.bonusChanged.length + '件・開催日' + cmp.diff.dateChanged.length + '件・削除' + cmp.diff.removed.length + '件)を確認してください。'));
       box.appendChild(wc);
     }
+    if (cmp.status === 'new') {
+      var wn = el('div', 'warnbox'); wn.id = 'warn-new';
+      wn.appendChild(el('h3', '', '既存のJSONが見つかりません(新規作成)'));
+      wn.appendChild(el('div', '', '公開中の ' + state.def.jsonFile + ' が見つかりませんでした(HTTP 404)。下の「新規作成の確認」にチェックを入れると、新しく作成できます。'));
+      box.appendChild(wn);
+    }
     if (cmp.status === 'fail') {
       var wf = el('div', 'warnbox'); wf.id = 'warn-cmpfail';
-      wf.appendChild(el('h3', '', '現在の内蔵データと比較できません'));
-      wf.appendChild(el('div', '', '過去の回が変わっていないかは確認できていません。'));
+      wf.appendChild(el('h3', '', '停止しました: 現在の内蔵データを正常に読み込めません'));
+      wf.appendChild(el('div', '', '過去の回が変わっていないかを確認できないため、JSONは作成できません(④を参照)。'));
       box.appendChild(wf);
     }
     var req = requiredConfirms();
-    if (!req.length && cmp.status !== 'loading') {
+    if (!req.length && cmp.status !== 'loading' && cmp.status !== 'fail') {
       box.appendChild(el('p', 'muted', '追加の確認が必要な項目はありません。'));
     }
     req.forEach(function (c) {
@@ -626,23 +689,26 @@
     var btn = $('btn-make'), hint = $('make-hint');
     if (!state.result || state.result.errors.length) { btn.disabled = true; hint.textContent = ''; return; }
     if (state.cmp.status === 'loading') { btn.disabled = true; hint.textContent = '現在の内蔵データとの比較が終わるまで、お待ちください。'; return; }
+    if (state.cmp.status !== 'ok' && state.cmp.status !== 'new') { btn.disabled = true; hint.textContent = '現在の内蔵データを正常に読み込めないため、JSONは作成できません(停止しています)。'; return; }
     var pend = pendingConfirms();
     btn.disabled = pend.length > 0;
     hint.textContent = pend.length ? ('未確認の項目があります(' + pend.join('・') + ')。⑤の確認にチェックを入れると、作成できます。') : 'JSONを作成できます。';
   }
 
   function startCompare() {
-    var my = ++state.token, list = state.result.list;
+    var my = ++state.token, list = state.result.list, def = state.def;
     invalidateJson();
     state.cmp = { status: 'loading' };
     renderCompare(); renderWarn();
-    fetchCurrent(function (r) {
-      if (my !== state.token) return;   // 途中で別のCSVが選ばれた
+    fetchCurrent(def, function (r) {
+      if (my !== state.token) return;   // 途中で別のCSVが選ばれた、または別のゲームに切り替えられた(古い結果は反映しない)
       if (r.ok) {
         var diff;
-        try { diff = compareData(r.list, list); } catch (e) { state.cmp = { status: 'fail', reason: '比較の途中でエラーが起きました。' }; renderCompare(); renderWarn(); return; }
+        try { diff = compareData(r.list, list); } catch (e) { state.cmp = { status: 'fail', kind: 'compare', reason: '比較の途中でエラーが起きました。' }; renderCompare(); renderWarn(); return; }
         state.cmp = { status: 'ok', cur: r.list, diff: diff };
-      } else state.cmp = { status: 'fail', reason: r.reason };
+      } else if (r.kind === 'notfound' && def.allowNew) {
+        state.cmp = { status: 'new', kind: r.kind, reason: r.reason };   // 404 だけ、新規作成を認めるゲームで新規作成へ(ロト7は fail のまま=停止)
+      } else state.cmp = { status: 'fail', kind: r.kind, reason: r.reason };
       renderCompare(); renderWarn();
     });
   }
@@ -652,10 +718,12 @@
     var res = state.result;
     if (!res || res.errors.length) return { ok: false, text: '', errors: ['CSVに問題があるため、作成できません。'] };
     if (state.cmp.status === 'loading') return { ok: false, text: '', errors: ['比較が終わっていません。'] };
+    if (state.cmp.status !== 'ok' && state.cmp.status !== 'new') return { ok: false, text: '', errors: ['現在の内蔵データを正常に読み込めないため、作成できません(停止しています)。'] };
+    if (!state.def || state.def !== DEF) return { ok: false, text: '', errors: ['作成対象ゲームが一致しません。CSVを選び直してください。'] };
     if (pendingConfirms().length) return { ok: false, text: '', errors: ['未確認の項目があります。'] };
     var text;
-    try { text = buildJson(res.list, state.fileName, DEF); } catch (e) { return { ok: false, text: '', errors: [e.message] }; }
-    var chk = selfCheck(text, res.list, state.fileName);
+    try { text = buildJson(res.list, state.fileName, state.def); } catch (e) { return { ok: false, text: '', errors: [e.message] }; }
+    var chk = selfCheck(text, res.list, state.fileName, state.def);
     if (!chk.ok) return { ok: false, text: '', errors: chk.errors };
     return { ok: true, text: text, errors: [] };
   }
@@ -672,7 +740,7 @@
     state.json = r.text;
     var n = state.result.list.length;
     info.appendChild(badge('ok', '作成して検査しました'));
-    info.appendChild(el('p', '', n + '回分・' + r.text.length.toLocaleString('ja-JP') + '文字。予想ツールと同じ条件で検査し、CSVの内容と完全に一致することを確認しました。'));
+    info.appendChild(el('p', '', state.def.label + '・' + n + '回分・' + r.text.length.toLocaleString('ja-JP') + '文字。予想ツールと同じ条件で検査し、CSVの内容と完全に一致すること、lotteries のキーが ' + state.def.id + ' ひとつだけであることを確認しました。'));
     try {
       var blob = new Blob([r.text], { type: 'application/json' });
       state.objUrl = URL.createObjectURL(blob);
@@ -682,15 +750,17 @@
   }
 
   function onDownload() {
-    if (!state.json || !state.objUrl) return;
+    if (!state.json || !state.objUrl || !state.def) return;
     var a = document.createElement('a');
-    a.href = state.objUrl; a.download = 'default-data.json'; a.style.display = 'none';
+    a.href = state.objUrl; a.download = state.def.jsonFile; a.style.display = 'none';
     document.body.appendChild(a); a.click();
     setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 0);
   }
 
   function handleFile(file) {
     reset();
+    var def = DEF, my = state.token;   // 読み込み開始時のゲームと番号(読み取り中にゲームが切り替えられたら、結果を捨てる)
+    if (!def) { var b0 = $('result'); clear(b0); b0.className = 'muted'; b0.textContent = '先に「作成対象ゲーム」を選んでください。'; return; }
     if (!file) { var b = $('result'); clear(b); b.className = 'muted'; b.textContent = 'CSVを選ぶと、ここに検証結果が表示されます。'; return; }
     if (file.size > MAX_CSV_BYTES) {
       showFileInfo(file, '', null);
@@ -698,12 +768,13 @@
       return;
     }
     var reader = new FileReader();
-    reader.onerror = function () { showFileInfo(file, '', null); showError(['ファイルを読み取れませんでした。'], '読み込めませんでした'); };
+    reader.onerror = function () { if (my !== state.token) return; showFileInfo(file, '', null); showError(['ファイルを読み取れませんでした。'], '読み込めませんでした'); };
     reader.onload = function () {
+      if (my !== state.token || def !== DEF) return;   // 読み取り中に別のゲーム・別のCSVへ切り替えられた(古い結果は反映しない)
       var dec, res;
-      try { dec = decodeCsv(reader.result); res = validateCsv(dec.text, DEF); }
+      try { dec = decodeCsv(reader.result); res = validateCsv(dec.text, def); }
       catch (e) { showFileInfo(file, '', null); showError([e.message], '読み込めませんでした'); return; }
-      state.fileName = file.name; state.encoding = dec.encoding; state.result = res;
+      state.fileName = file.name; state.encoding = dec.encoding; state.result = res; state.def = def;
       showFileInfo(file, dec.encoding, res.dataRows || null);
       if (res.errors.length) {
         var lines = res.errors.slice(0, MAX_ERR_SHOWN);
@@ -729,7 +800,83 @@
     reader.readAsArrayBuffer(file);
   }
 
-  $('csv-input').addEventListener('change', function () { handleFile(this.files && this.files[0]); });
+  // ---- 作成対象ゲームの表示(画面上部・検証結果・JSON作成の直前・ダウンロード付近の4か所) ----
+  function renderTarget() {
+    var top = $('target-top');
+    if (!DEF) {
+      top.className = 'target-top none'; top.textContent = '現在の作成対象: 未選択(作成対象ゲームを選んでください)';
+      $('target-result').hidden = true;
+      return;
+    }
+    var t = '現在の作成対象: ' + DEF.label + ' / 出力JSONファイル: ' + DEF.jsonFile;
+    top.className = 'target-top'; top.textContent = t;
+    $('target-result').textContent = t; $('target-result').hidden = false;
+    $('target-make').textContent = '作成するJSON: ' + DEF.label + ' / ' + DEF.jsonFile;
+    $('target-dl').textContent = 'ダウンロードするファイル: ' + DEF.label + ' / ' + DEF.jsonFile;
+    $('btn-dl').textContent = DEF.jsonFile + ' をダウンロード(' + DEF.label + ')';
+    $('dl-link').setAttribute('download', DEF.jsonFile); $('dl-link').textContent = DEF.jsonFile;
+    $('csv-desc').textContent = '対象: ' + DEF.label + 'の' + DEF.csvHeader.length + '列のCSV(' + DEF.csvHeader.join(',') + ')。文字コードは UTF-8(BOM付き)/UTF-8/CP932 を自動判定します。';
+  }
+
+  // ---- ⑦ GitHubへの反映手順(ゲームごとに表示を分ける) ----
+  function stepItem(parts) {
+    var li = el('li');
+    parts.forEach(function (p) {
+      if (typeof p === 'string') li.appendChild(document.createTextNode(p));
+      else if (p.b) li.appendChild(el('b', '', p.b));
+      else if (p.br) li.appendChild(document.createElement('br'));
+      else if (p.a) { var a = el('a', 'link', p.a); a.href = p.a; a.target = '_blank'; a.rel = 'noopener noreferrer'; li.appendChild(a); }
+    });
+    return li;
+  }
+  function renderSteps() {
+    var ol = $('steps-list'); clear(ol);
+    if (!DEF) return;
+    var f = DEF.jsonFile, items;
+    if (DEF.id === 'loto7') {   // ロト7: 従来の手順を維持(予想ツールで内蔵データを読み込んで確認する)
+      items = [
+        ['ダウンロードした ', { b: f }, ' を確認する(ファイル名が ' + f + ' で、端末に保存されているか)。'],
+        ['GitHubで ', { b: 'noa-loto-lab/loto7-test' }, ' を開く。', { br: 1 }, { a: 'https://github.com/noa-loto-lab/loto7-test' }],
+        ['既存の ', { b: f }, ' を、ダウンロードしたファイルで置き換える(同じ名前のファイルを上書きアップロードする)。'],
+        ['変更内容を確認して、コミットする。'],
+        ['GitHub Pagesに公開されたら、予想ツールの設定から「内蔵データを読み込む」を実行し、最新回・開催日・本数字・ボーナス数字を確認する。', { br: 1 }, { a: 'https://noa-loto-lab.github.io/loto7-test/' }]
+      ];
+    } else {   // ロト6・ミニロト: 予想ツール本体はまだ未対応のため、本体での読み込み確認は案内しない
+      items = [
+        ['ダウンロードした ', { b: f }, ' を確認する(ファイル名が ' + f + ' で、端末に保存されているか)。'],
+        ['GitHubで ', { b: 'noa-loto-lab/loto7-test' }, ' を開く。', { br: 1 }, { a: 'https://github.com/noa-loto-lab/loto7-test' }],
+        [{ b: f }, ' を、default-data.json と同じ場所にアップロードする(まだ無いときは新しく追加し、すでにあるときは同じ名前のファイルを上書きする)。ロト7の default-data.json は置き換えない。'],
+        ['変更内容を確認して、コミットする。'],
+        ['GitHub上でファイル名と配置場所を確認する(予想ツールではまだ読み込めません)。ファイル名が ' + f + ' で、default-data.json と同じ場所にあることを確かめる。']
+      ];
+    }
+    items.forEach(function (p) { ol.appendChild(stepItem(p)); });
+  }
+
+  // ---- 作成対象ゲームの選択 ----
+  // 「ゲームを選択してください」は選べない案内表示。一度選んだら未選択には戻せない。同じゲームの再選択ではリセットしない
+  function onGameChange() {
+    var id = $('game-select').value, next = Object.prototype.hasOwnProperty.call(LOTTERY_DEFS, id) ? LOTTERY_DEFS[id] : null;
+    if (!next) {   // 定義にない値(通常は起こらない)。推測で他のゲームに切り替えず、元の選択に戻す
+      $('game-select').value = DEF ? DEF.id : '';
+      return;
+    }
+    if (DEF && DEF.id === next.id) return;   // 同じゲームの再選択: 何もしない
+    DEF = next;
+    reset();                                  // 読み込んだCSV・検証結果・比較結果・作成途中のJSONを消す(番号も進める)
+    $('csv-input').value = '';                // CSVファイル選択欄も空にする
+    $('csv-input').disabled = false;
+    var b = $('result'); clear(b); b.className = 'muted'; b.textContent = 'CSVを選ぶと、ここに検証結果が表示されます。';
+    renderTarget(); renderSteps();
+  }
+
+  // 起動直後は必ず未選択(ブラウザの入力内容の復元で、前回の選択やファイルが残らないようにする)
+  $('game-select').selectedIndex = 0;
+  $('csv-input').value = ''; $('csv-input').disabled = true;
+  renderTarget();
+
+  $('game-select').addEventListener('change', onGameChange);
+  $('csv-input').addEventListener('change', function () { if (!DEF) { this.value = ''; return; } handleFile(this.files && this.files[0]); });
   $('btn-make').addEventListener('click', onMake);
   $('btn-dl').addEventListener('click', onDownload);
 
