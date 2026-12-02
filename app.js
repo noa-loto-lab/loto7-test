@@ -9,7 +9,7 @@
   //   csvHeader : CSVの1行目(列構成。この列数・名前と完全一致が必要。列数 = 2 + mainCount + bonusCount)
   //   dataFile / dataKey : 内蔵データファイル名と、その中の lotteries のキー。dataFile が null のくじは内蔵データがまだない(読み込み時に案内だけ表示)
   //   sample    : 抽選データがないときに仮データ(サンプル)を表示するか。ロト7だけ従来どおり表示。それ以外は空データ状態(数字選択・メモ追加は無効)
-  // ※ ロト6・ミニロトのCSV見出しは、実物のCSVが未確認のため、ロト7と同じ書式で数字の数だけ変えたもの。
+  // ※ ロト6のCSV見出し(9列)は実物のCSVで確認済み。ミニロトのCSV見出しは、ロト7と同じ書式で数字の数だけ変えたもの。
   var LOTTERY_CONFIG = {
     loto7: {
       id: 'loto7', label: 'ロト7', max: 37, mainCount: 7, bonusCount: 2,
@@ -19,7 +19,7 @@
     loto6: {
       id: 'loto6', label: 'ロト6', max: 43, mainCount: 6, bonusCount: 1,
       csvHeader: ['開催回', '開催日', '第1数字', '第2数字', '第3数字', '第4数字', '第5数字', '第6数字', 'ボーナス数字'],
-      dataFile: null, dataKey: 'loto6', sample: false
+      dataFile: 'default-data-loto6.json', dataKey: 'loto6', sample: false
     },
     miniloto: {
       id: 'miniloto', label: 'ミニロト', max: 31, mainCount: 5, bonusCount: 1,
@@ -88,7 +88,7 @@
   }
   // ---- 出目表の区切り方(太い区切り線 = k5 を付ける列)。localStorage の専用キーに保存して次回起動時に復元 ----
   // 区切り位置は最大数字(COLS = CFG.max)から計算するので、ロト6(43)・ミニロト(31)でも同じ処理で使える。
-  //   '5' '6' '7' : 数字1を起点に5・6・7数字ごと / 'band' : 1〜9・10〜19・20〜29・30〜最大数字 / 'none' : 太い区切り線なし
+  //   '5' '6' '7' : 数字1を起点に5・6・7数字ごと / 'band' : 1〜9・10〜19・20〜29・30〜39・40〜最大数字(最大数字が39以下なら30〜最大数字) / 'none' : 太い区切り線なし
   // 線は各グループの右端の列に付ける。最後のグループ(余りを含む)の右端=最大数字には付けない。
   var ZONE_OPTIONS = ['5', '6', '7', 'band', 'none'];
   var ZONE_DEFAULT = 'band';                  // 保存がない・壊れているときの初期値(従来の区切り方)
@@ -106,7 +106,7 @@
   function zoneEnds(mode, max) {
     var ends = [], c;
     if (mode === 'band') {
-      [9, 19, 29].forEach(function (e) { if (e < max) ends.push(e); });
+      [9, 19, 29, 39].forEach(function (e) { if (e < max) ends.push(e); });   // 39はロト6(43)だけで使われる。ロト7(37)・ミニロト(31)は従来どおり9・19・29
     } else if (mode === '5' || mode === '6' || mode === '7') {
       var w = Number(mode);
       for (c = w; c < max; c += w) ends.push(c);
@@ -868,6 +868,7 @@
     if (!json || typeof json !== 'object' || Array.isArray(json)) return bail('内蔵データの形式が正しくありません。');
     if (json.schemaVersion !== 1) return bail('内蔵データの形式バージョン(schemaVersion)が想定と違います。');
     if (!json.lotteries || typeof json.lotteries !== 'object') return bail('内蔵データに lotteries がありません。');
+    if (Object.keys(json.lotteries).length !== 1) return bail('内蔵データの lotteries には' + CFG.label + '(' + CFG.dataKey + ')のデータだけを入れてください(' + Object.keys(json.lotteries).length + '種類あります)。');
     var e = json.lotteries[CFG.dataKey];
     if (!e || typeof e !== 'object') return bail('内蔵データに' + CFG.label + '(' + CFG.dataKey + ')のデータがありません。');
     if (typeof e.source !== 'string' || !e.source) return bail('内蔵データの元ファイル名(source)がありません。');
@@ -1494,7 +1495,7 @@
       var empty = document.createElement('div');
       empty.className = 'memo-empty';
       empty.textContent = !all.length
-        ? (memoViewKey === cur ? 'まだ予想がありません。出目表で7個の数字を選び、「メモに追加」を押してください。' : 'この回の予想はありません。')
+        ? (memoViewKey === cur ? '予想数字を' + PICK + '個選択してください' : 'この回の予想はありません。')
         : 'この条件の予想はありません。';
       memoList.appendChild(empty);
       return;
