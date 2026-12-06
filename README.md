@@ -1,5 +1,10 @@
 # ロト7予想ツール(第2段階:数字選択機能を追加)
 
+## ミニロト内蔵データ対応(2026-12-06・テスト版・第1段階)
+変更は `app.js` のみ(画面・保存方式・DB・localStorageキー・JSONファイルは変更なし)。
+- ミニロトの内蔵データ `default-data-miniloto.json` を接続(`LOTTERY_CONFIG.miniloto.dataFile`)。読み込み・置き換え確認・検証はロト7・ロト6と共通の処理をそのまま使う。
+- これで3ゲームすべてで内蔵データを読み込める。
+
 ## ロト6対応(2026-12-02・テスト版・依頼書 L6_1202_01)
 変更は `app.js` のみ(画面・保存方式・DB・localStorageキーは変更なし)。
 - ロト6の内蔵データ `default-data-loto6.json` を接続(`LOTTERY_CONFIG.loto6.dataFile`)。

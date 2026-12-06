@@ -9,7 +9,7 @@
   //   csvHeader : CSVの1行目(列構成。この列数・名前と完全一致が必要。列数 = 2 + mainCount + bonusCount)
   //   dataFile / dataKey : 内蔵データファイル名と、その中の lotteries のキー。dataFile が null のくじは内蔵データがまだない(読み込み時に案内だけ表示)
   //   sample    : 抽選データがないときに仮データ(サンプル)を表示するか。ロト7だけ従来どおり表示。それ以外は空データ状態(数字選択・メモ追加は無効)
-  // ※ ロト6のCSV見出し(9列)は実物のCSVで確認済み。ミニロトのCSV見出しは、ロト7と同じ書式で数字の数だけ変えたもの。
+  // ※ ロト6のCSV見出し(9列)・ミニロトのCSV見出し(8列)は、どちらも実物のCSVで確認済み。
   var LOTTERY_CONFIG = {
     loto7: {
       id: 'loto7', label: 'ロト7', max: 37, mainCount: 7, bonusCount: 2,
@@ -24,7 +24,7 @@
     miniloto: {
       id: 'miniloto', label: 'ミニロト', max: 31, mainCount: 5, bonusCount: 1,
       csvHeader: ['開催回', '開催日', '第1数字', '第2数字', '第3数字', '第4数字', '第5数字', 'ボーナス数字'],
-      dataFile: null, dataKey: 'miniloto', sample: false
+      dataFile: 'default-data-miniloto.json', dataKey: 'miniloto', sample: false
     }
   };
   var GAME_ORDER = ['loto7', 'loto6', 'miniloto'];   // タブの並び
