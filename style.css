@@ -478,7 +478,7 @@ body { position: fixed; inset: 0; width: 100%; }
 
 .memo-card {
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
-  margin: 0 8px 6px; padding: 5px 8px;
+  margin: 0 8px 4px; padding: 4px 8px;   /* 第3段階:カード間隔 6→4px・上下余白 5→4px */
   background: #fff; border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: 8px;
 }
 .memo-card.buy { border-left-color: #e0a800; background: #fffaea; }
@@ -488,15 +488,17 @@ body { position: fixed; inset: 0; width: 100%; }
 .mc-id { flex: none; min-width: 3.9em; display: flex; flex-direction: column; line-height: 1.2; }
 .mc-label { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .mc-from { padding: 0; margin: 0; border: 0; background: none; font: inherit; font-size: 10px; font-weight: 700; color: var(--accent); text-align: left; text-decoration: underline; touch-action: manipulation; }
-.mc-nums { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: nowrap; gap: 3px; }
+.mc-nums { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: nowrap; gap: 2px; }   /* 数字の間隔 3→2px */
 .mc-num {
-  flex: 0 0 auto; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+  flex: 0 0 auto; width: 24px; height: 24px;   /* 数字マス 28→24px(文字14pxは維持) */
+  display: flex; align-items: center; justify-content: center;
   border-radius: 4px; background: var(--main); color: var(--main-ink);
   font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums;
 }
 .mc-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .mc-actions button {
-  height: 32px; padding: 0 9px; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink);
+  height: 30px; padding: 0 9px; font: inherit; font-size: 13px;   /* 操作ボタン 32→30px */
+  font-weight: 700; color: var(--ink);
   background: var(--paper-alt); border: 1px solid var(--ink); border-radius: 6px; touch-action: manipulation;
 }
 .mc-actions .mc-mark { min-width: 36px; padding: 0; font-size: 17px; line-height: 1; }
