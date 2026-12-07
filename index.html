@@ -190,18 +190,20 @@
     <div id="memo-top">
       <span id="memo-grip" aria-hidden="true"></span>
       <div id="memo-top-row">
-        <span class="cp-title">予想メモ</span>
+        <div id="memo-title-row"><span class="cp-title">予想メモ</span><span id="memo-target"></span></div>
         <button id="memo-close" type="button" aria-label="予想メモを閉じる">×</button>
       </div>
     </div>
     <div id="memo-head">
       <label id="memo-round-label">対象回<select id="memo-round" aria-label="表示する抽選回"></select></label>
-      <span id="memo-target"></span>
-      <button id="memo-del-all" type="button" disabled>この回を全部削除</button>
-      <div id="memo-filter" role="group" aria-label="絞り込み">
-        <button type="button" data-filter="all" aria-pressed="true">すべて<span class="mf-n"></span></button>
-        <button type="button" data-filter="buy" aria-pressed="false">★ 買う<span class="mf-n"></span></button>
-        <button type="button" data-filter="maybe" aria-pressed="false">？ 迷い中<span class="mf-n"></span></button>
+      <!-- 削除ボタンと絞り込みボタンの行(縦向きは3段目。幅が足りないときだけ絞り込みが次の行へ折り返す) -->
+      <div id="memo-actions">
+        <button id="memo-del-all" type="button" disabled>全部削除</button>
+        <div id="memo-filter" role="group" aria-label="絞り込み">
+          <button type="button" data-filter="all" aria-pressed="true">すべて<span class="mf-n"></span></button>
+          <button type="button" data-filter="buy" aria-pressed="false">★ 買う<span class="mf-n"></span></button>
+          <button type="button" data-filter="maybe" aria-pressed="false">？ 迷い中<span class="mf-n"></span></button>
+        </div>
       </div>
     </div>
     <div id="memo-warn" hidden>この端末では予想メモを保存できません。画面を閉じると消えます(プライベートブラウズ中の場合は解除してください)。</div>

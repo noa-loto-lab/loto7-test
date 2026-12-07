@@ -449,6 +449,8 @@ body { position: fixed; inset: 0; width: 100%; }
 #memo-top { flex: none; padding: 6px 8px 0 12px; touch-action: none; cursor: grab; }
 #memo-grip { display: block; width: 40px; height: 5px; margin: 0 auto 2px; border-radius: 3px; background: #b5b1a3; }
 #memo-top-row { display: flex; align-items: center; justify-content: space-between; }
+/* 1段目:「予想メモ」と「作成中:第○回」を同じ行に(×ボタンは右端) */
+#memo-title-row { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 #memo-close {
   width: 44px; height: 40px; padding: 0; font: inherit; font-size: 26px; line-height: 1; font-weight: 700;
   color: var(--ink); background: var(--paper-alt); border: 1px solid var(--ink); border-radius: 8px; touch-action: manipulation;
@@ -456,12 +458,15 @@ body { position: fixed; inset: 0; width: 100%; }
 #memo-close:active { background: var(--line); }
 
 #memo-head { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 8px; border-bottom: 1px solid var(--line); font-size: 13px; }
-#memo-round-label { display: flex; align-items: center; gap: 4px; font-weight: 700; }
+#memo-round-label { display: flex; align-items: center; gap: 4px; font-weight: 700; flex: 1 0 100%; }   /* 縦向き:2段目(1行を占める) */
 #memo-round { height: 32px; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); background: var(--paper-alt); border: 1px solid var(--ink); border-radius: 6px; padding: 0 4px; max-width: 12em; }
-#memo-target { font-weight: 800; color: var(--accent); }
-#memo-filter { display: flex; gap: 6px; margin-left: auto; }
+#memo-target { font-size: 13px; font-weight: 800; color: var(--accent); white-space: nowrap; }
+/* 縦向き:3段目=全部削除+絞り込み。ボタン内の文字は折り返さず、幅が足りないときだけ絞り込みが次の行へ */
+#memo-actions { flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#memo-filter { display: flex; gap: 4px; margin-left: auto; }
+#memo-filter button, #memo-del-all { white-space: nowrap; flex-shrink: 0; }
 #memo-filter button {
-  height: 32px; padding: 0 10px; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink);
+  height: 30px; padding: 0 6px; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink);
   background: var(--paper-alt); border: 1px solid var(--ink); border-radius: 16px; touch-action: manipulation;
 }
 #memo-filter button[aria-pressed="true"] { background: var(--ink); color: #fff; }
@@ -592,7 +597,7 @@ body { position: fixed; inset: 0; width: 100%; }
 .sp-builtin-latest { margin: 0; font-size: 12px; font-weight: 700; line-height: 1.4; color: var(--ink); }   /* 内蔵データファイルの最新回(現在の抽選データとは別) */
 
 /* 予想メモ: 開いている回をまとめて削除 */
-#memo-del-all { height: 32px; padding: 0 10px; font: inherit; font-size: 12px; font-weight: 700; color: #a11a1a; background: var(--paper-alt); border: 1px solid #a11a1a; border-radius: 16px; touch-action: manipulation; }
+#memo-del-all { height: 30px; padding: 0 8px; font: inherit; font-size: 12px; font-weight: 700; color: #a11a1a; background: var(--paper-alt); border: 1px solid #a11a1a; border-radius: 16px; touch-action: manipulation; }
 #memo-del-all:disabled { opacity: .4; }
 
 /* ================= 画面の向き・PC 別のレイアウト ================= */
@@ -641,6 +646,10 @@ body { position: fixed; inset: 0; width: 100%; }
   /* 縮尺 −・＋ を広く(従来 52px)、削除ボタンとの間隔を 8px → 20px に(削除ボタンの幅 44px は従来どおり) */
   #dock-sub { grid-template-columns: 72px 72px 56px; }
   #dock-sub #clear-btn { width: 44px; margin-left: 12px; }
+  /* 予想メモ上部:横向きは従来どおり1行(対象回・全部削除・絞り込み)。絞り込みの左右余白は少し広め */
+  #memo-round-label { flex: none; }
+  #memo-actions { flex: 1 1 auto; }
+  #memo-filter button { padding: 0 8px; }
 }
 /* 横向きで横幅が狭い画面(iPhone SE など):操作エリアの余白とメモ系ボタンの幅を詰める */
 @media (orientation: landscape) and (max-width: 699px) {

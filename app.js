@@ -1480,7 +1480,7 @@
 
     var all = memos.filter(function (m) { return m.target === memoViewKey; });
     memoDelAllBtn.disabled = !all.length || memoViewKey === 'sample';
-    memoDelAllBtn.textContent = 'この回を全部削除' + (all.length ? '(' + all.length + '口)' : '');
+    memoDelAllBtn.textContent = '全部削除' + (all.length ? '(' + all.length + '口)' : '');
     var cnt = { all: all.length, buy: 0, maybe: 0 };
     all.forEach(function (m) { if (m.mark) cnt[m.mark]++; });
     Array.prototype.forEach.call(document.querySelectorAll('#memo-filter button'), function (b) {
