@@ -21,6 +21,10 @@
 
   --fs-round: max(6px, calc(13px * var(--z)));
   --fs-date: max(6px, calc(11px * var(--z)));   /* 開催日(下段) */
+  /* 出目表の開催回・開催日だけの文字サイズ(次回予想欄の見出しは --fs-round のまま)。
+     100%以上は従来と同じ(13px・11px×縮尺)。100%未満は従来より少し大きく(40%:7.6px・6px/50%:8.5px・7px) */
+  --fs-rd-no: max(6px, calc(13px * var(--z)), calc(4px + 9px * var(--z)));
+  --fs-rd-date: max(6px, calc(11px * var(--z)), min(calc(2px + 10px * var(--z)), 7.5px));
   --fs-head: max(6px, calc(14px * var(--z)));
   --fs-head-round: max(6px, calc(12px * var(--z)));
   --fs-hit: max(6px, calc(14px * var(--z)));
@@ -137,8 +141,15 @@ body { position: fixed; inset: 0; width: 100%; }
 
 /* 改善D: 出目表の開催回欄を縦2段に(上=開催回、下=開催日)。行の高さ(--row-h)は変えない */
 .round.two { flex-direction: column; line-height: 1.1; }
-.round.two .rd-no { font-size: var(--fs-round); font-weight: 700; }
-.round.two .rd-date { font-size: var(--fs-date); font-weight: 500; letter-spacing: -0.02em; }
+.round.two .rd-no { font-size: var(--fs-rd-no); font-weight: 700; }
+.round.two .rd-date { font-size: var(--fs-rd-date); font-weight: 500; letter-spacing: -0.02em; }
+/* 行の高さが2段分に足りない縮尺(30%以下、行の高さ15px以下)では開催日を出さず、開催回だけを1段で表示する。
+   開催回は列幅に収まる大きさにする(4桁が入る幅で計算)。列幅・行の高さは変えない */
+.round.two { container-type: size; }
+@container (max-height: 15px) {
+  .round.two .rd-date { display: none; }
+  .round.two .rd-no { font-size: min(var(--fs-rd-no), calc((100cqw - 1px) / 2.6)); }
+}
 
 /* A. 見出し */
 .row.head { height: var(--head-h); }
