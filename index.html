@@ -92,6 +92,14 @@
         <button type="button" data-z="none" aria-pressed="false">なし</button>
       </div>
     </div>
+    <!-- 出目表の形(試験機能):数字マスの高さだけを切り替える。保存しない(再読み込みで標準に戻る) -->
+    <div class="sp-group" role="group" aria-labelledby="sp-shape-label">
+      <span id="sp-shape-label" class="sp-label">出目表の形</span>
+      <div id="shape-options" class="seg">
+        <button type="button" data-shape="std" aria-pressed="true">標準</button>
+        <button type="button" data-shape="tall" aria-pressed="false">縦長</button>
+      </div>
+    </div>
     <button id="color-btn" class="sp-item" type="button" aria-expanded="false" aria-controls="color-panel">色設定</button>
     <!-- 抽選データ:①現在使用中の抽選データ(読み込み情報欄は従来どおり app.js が表示) -->
     <section class="sp-block sp-block-current" aria-labelledby="sp-current-title">

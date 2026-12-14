@@ -1118,6 +1118,21 @@
   });
   applyZoneButtons();
 
+  // 出目表の形(標準・縦長)の試験機能。<html> の class を付け外しして、行と次回予想欄の高さだけを変える(style.css の shape-tall)。
+  // 保存はしない(再読み込みで標準に戻る)。切り替え後は表示回数の変更と同じく最新側(最下段)に合わせ、横位置は維持する
+  var shapeBtns = Array.prototype.slice.call(document.querySelectorAll('#shape-options button'));
+  shapeBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var tall = b.dataset.shape === 'tall';
+      if (tall === document.documentElement.classList.contains('shape-tall')) return;
+      var left = work.scrollLeft;
+      document.documentElement.classList.toggle('shape-tall', tall);
+      shapeBtns.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      toBottom();
+      work.scrollLeft = left;
+    });
+  });
+
   // ======================================================================
   // v4.0 予想メモ
   //  - 保存先は専用のIndexedDB(loto7-memo)。抽選履歴・選択数字のDB(loto7-prediction)は変更しない

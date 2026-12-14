@@ -171,6 +171,9 @@ body { position: fixed; inset: 0; width: 100%; }
 
 /* C. 予想欄 */
 .row.pred { height: calc(48px * var(--z)); }
+/* 出目表の形「縦長」(試験機能):出目表の行と次回予想欄の数字マスの高さを 53px×縮尺にする。横幅・縮尺の仕組みは変えない */
+:root.shape-tall { --row-h: calc(53px * var(--z)); }
+:root.shape-tall .row.pred { height: calc(53px * var(--z)); }
 #pred-wrap { padding-top: 12px; padding-bottom: 10px; }   /* 次回予想欄は出目表の直下(同じスクロール領域)。表との間を少し空ける */
 .row.pred { box-shadow: 0 0 0 1px var(--line); }           /* 次回予想欄を枠で区切る(背景色は表と同じ) */
 .pred .round, .pred .cell { border-top: 3px solid var(--accent); border-bottom: 0; background: var(--paper); }
