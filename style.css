@@ -25,6 +25,10 @@
      100%以上は従来と同じ(13px・11px×縮尺)。100%未満は従来より少し大きく(40%:7.6px・6px/50%:8.5px・7px) */
   --fs-rd-no: max(6px, calc(13px * var(--z)), calc(4px + 9px * var(--z)));
   --fs-rd-date: max(6px, calc(11px * var(--z)), min(calc(2px + 10px * var(--z)), 7.5px));
+  --rd-no-fit-w: calc((76px * var(--z) - 3px) / 2.6);                               /* 4桁の開催回が列幅に収まる大きさ */
+  --fs-rd-date-fit: min(var(--fs-rd-date), calc((76px * var(--z) - 3px) / 4.6));  /* 開催日が列幅に収まる大きさ */
+  --rd-gap: max(0.8px, calc(5.8px * var(--z) - 0.4px));                             /* 開催回と開催日の間隔(40%以上は従来とほぼ同じ見た目になる値) */
+  --rd-safe: 1px;                                                                   /* 2段の上下に残す最小の余白 */
   --fs-head: max(6px, calc(14px * var(--z)));
   --fs-head-round: max(6px, calc(12px * var(--z)));
   --fs-hit: max(6px, calc(14px * var(--z)));
@@ -140,16 +144,19 @@ body { position: fixed; inset: 0; width: 100%; }
 }
 
 /* 改善D: 出目表の開催回欄を縦2段に(上=開催回、下=開催日)。行の高さ(--row-h)は変えない */
-.round.two { flex-direction: column; line-height: 1.1; }
-.round.two .rd-no { font-size: var(--fs-rd-no); font-weight: 700; }
-.round.two .rd-date { font-size: var(--fs-rd-date); font-weight: 500; letter-spacing: -0.02em; }
-/* 行の高さが2段分に足りない縮尺(30%以下、行の高さ15px以下)では開催日を出さず、開催回だけを1段で表示する。
-   開催回は列幅に収まる大きさにする(4桁が入る幅で計算)。列幅・行の高さは変えない */
-.round.two { container-type: size; }
-@container (max-height: 15px) {
-  .round.two .rd-date { display: none; }
-  .round.two .rd-no { font-size: min(var(--fs-rd-no), calc((100cqw - 1px) / 2.6)); }
+/* 2段の配置:行の高さを文字の高さぎりぎり(0.75)にして2段を枠の中央に寄せ、上下に余白を残す。
+   小さい文字は端末によって描かれる位置が上下に1px前後ずれるため、その分の余白(上下各1px以上)を確保して欠けを防ぐ。
+   段の間隔は、40%以上で従来とほぼ同じ見た目になるようにする */
+.round.two { flex-direction: column; line-height: 0.75; gap: var(--rd-gap); }
+.round.two .rd-no {
+  font-family: "Avenir Next Condensed", "Arial Narrow", "sans-serif-condensed", Arial, sans-serif;
+  font-stretch: condensed; font-weight: 700;
+  /* 開催回:横幅の狭い太字書体(iPhone・Mac は Avenir Next Condensed Bold)。
+     従来の大きさを上限に、4桁が列幅に、開催日と2段で行の高さ(上下の余白を除く)に収まる大きさまで小さくする */
+  font-size: min(var(--fs-rd-no), var(--rd-no-fit-w), calc((44px * var(--z) - 1px - 2 * var(--rd-safe) - var(--rd-gap)) / 0.75 - var(--fs-rd-date-fit)));
 }
+/* 開催日:全縮尺で開催回の下に表示(補助情報として開催回より小さく)。列幅に収まる大きさまで小さくする */
+.round.two .rd-date { font-size: var(--fs-rd-date-fit); font-weight: 500; letter-spacing: -0.02em; }
 
 /* A. 見出し */
 .row.head { height: var(--head-h); }
